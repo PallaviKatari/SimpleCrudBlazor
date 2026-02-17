@@ -1,0 +1,86 @@
+﻿@page "/item-report-demo"
+@rendermode InteractiveServer
+@inject IHttpClientFactory ClientFactory
+@using System.Net.Http.Json
+@using SimpleCrudBlazor.Models
+
+<h3 class="text-center">Item Summary Report</h3>
+<hr />
+
+<div class="mb-3">
+    <strong>Report Date:</strong> @DateTime.Now.ToString("dd-MMM-yyyy")
+</div>
+
+@if (groupedItems.Any())
+{
+    @foreach (var group in groupedItems)
+    {
+        <div class="card mb-3 p-2">
+            <h5 class="bg-light p-2">
+                Group: @group.Key
+            </h5>
+
+            <table class="table table-sm table-bordered">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in group.Value.Select((value, index) => new { value, index }))
+                    {
+                        <tr>
+                            <td>@(item.index + 1)</td>
+                            <td>@item.value.Name</td>
+                            <td>@item.value.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <div class="text-end me-2">
+                <strong>Subtotal (@group.Key):</strong> @group.Value.Count
+            </div>
+        </div>
+    }
+
+    <hr />
+    <div class="text-end">
+        <h5><strong>Grand Total: @items.Count</strong></h5>
+    </div>
+}
+else
+{
+    <p>No data available.</p>
+}
+
+<button class="btn btn-secondary mt-3" onclick="window.print()">
+    Print Report
+</button>
+
+@code {
+    private List<Item> items = new();
+    private Dictionary<string, List<Item>> groupedItems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadItems();
+        GroupData();
+    }
+
+    private async Task LoadItems()
+    {
+        var client = ClientFactory.CreateClient("ApiClient");
+        items = await client.GetFromJsonAsync<List<Item>>("api/items") ?? new();
+    }
+
+    private void GroupData()
+    {
+        groupedItems = items
+            .GroupBy(i => string.IsNullOrEmpty(i.Name) ? "Unknown" : i.Name.Substring(0, 1).ToUpper())
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+}

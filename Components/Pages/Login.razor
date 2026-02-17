@@ -1,0 +1,56 @@
+﻿@page "/login"
+@* For your events to take place the below name must be added *@
+@rendermode InteractiveServer 
+@* DEPENDENCY INJECTION *@
+@inject IHttpClientFactory ClientFactory
+@* NAVIGATING FROM ONE COMPONENT TO ANOTHER *@
+@inject NavigationManager Navigation
+
+@using System.Net.Http.Json
+@using Models
+@using SimpleCrudBlazor.Components.Shared
+
+<h3>Login</h3>
+<input @bind="username" placeholder="Username" class="form-control" />
+<input type="password" @bind="password" placeholder="Password" class="form-control mt-2" />
+<button class="btn btn-primary mt-2" @onclick="HandleLogin">Login</button>
+
+<Toast @ref="toast" />
+
+@code {
+    private string username;
+    private string password;
+    private Toast toast;
+
+    private async Task HandleLogin()
+    {
+        try
+        {
+            //https://localhost:7285/
+            var client = ClientFactory.CreateClient("ApiClient");//Points to the Base Address of your API
+            var response = await client.PostAsJsonAsync("api/Auth/login", new User { Username = username, Password = password });
+
+            if (response.IsSuccessStatusCode)
+            {
+                toast.Message = "Login successful!";
+                toast.Type = "success";
+                toast.Show();
+                await Task.Delay(1000);
+                Navigation.NavigateTo("/items");
+            }
+            else
+            {
+                var msg = await response.Content.ReadAsStringAsync();
+                toast.Message = $"Login failed: {msg}";
+                toast.Type = "error";
+                toast.Show();
+            }
+        }
+        catch (Exception ex)
+        {
+            toast.Message = $"Error: {ex.Message}";
+            toast.Type = "error";
+            toast.Show();
+        }
+    }
+}

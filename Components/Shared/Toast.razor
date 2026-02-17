@@ -1,0 +1,18 @@
+﻿@if (show)
+{
+    <div class="toast" style="position: fixed; top: 10px; right: 10px; background:#fff; border:1px solid #ccc; padding:10px; border-radius:5px;">
+        <div class="d-flex align-items-center">
+            <i class="@((Type == "success") ? "fa fa-check-circle text-success" : "fa fa-exclamation-circle text-danger")"></i>
+            <strong class="ms-2 me-auto">@Type.ToUpper()</strong>
+            <button class="btn-close" @onclick="() => show = false"></button>
+        </div>
+        <div>@Message</div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Message { get; set; }
+    [Parameter] public string Type { get; set; } = "success";
+    private bool show;
+    public void Show() { show = true; StateHasChanged(); }
+}
